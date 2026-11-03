@@ -7,10 +7,13 @@ public abstract class Produk {
 
     public static int totalProdukBerhasilDibuat = 0;
 
-    public Produk(String nama, String merk, double harga) {
+    public Produk(String nama, String merk, double harga) throws Exception {
+        if (harga <= 0) {
+            throw new Exception("Harga produk tidak valid! Harus lebih besar dari 0.");
+        }
         this.nama = nama;
         this.merk = merk;
-        setHarga(harga);
+        this.harga = harga;
         totalProdukBerhasilDibuat++;
     }
 
@@ -34,17 +37,15 @@ public abstract class Produk {
         return this.harga;
     }
 
-    public void setHarga(double harga) {
-        if (harga > 0) {
-            this.harga = harga;
-        } else {
-            System.out.println("Harga tidak valid!");
-            this.harga = 1000;
+    public void setHarga(double harga) throws Exception {
+        if (harga <= 0) {
+            throw new Exception("Harga tidak boleh nol atau negatif!");
         }
+        this.harga = harga;
     }
 
     public void tampilkanInfo() {
-        System.out.printf("Nama: %-20s | Merk: %-10s | Harga: Rp%.0f", this.nama, this.merk, this.harga);
+        System.out.printf("Nama: %-18s | Merk: %-10s | Harga: Rp%.0f", this.nama, this.merk, this.harga);
     }
 
     public abstract void garansi();

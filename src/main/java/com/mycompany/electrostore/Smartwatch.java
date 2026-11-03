@@ -3,7 +3,7 @@ package com.mycompany.electrostore;
 public class Smartwatch extends Produk implements DapatDinilai {
     private boolean tahanAir;
 
-    public Smartwatch(String nama, String merk, double harga, boolean tahanAir) {
+    public Smartwatch(String nama, String merk, double harga, boolean tahanAir) throws Exception {
         super(nama, merk, harga);
         this.tahanAir = tahanAir;
     }

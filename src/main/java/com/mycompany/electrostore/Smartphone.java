@@ -3,8 +3,11 @@ package com.mycompany.electrostore;
 public class Smartphone extends Produk implements DapatDipinjam {
     private int kapasitasBaterai;
 
-    public Smartphone(String nama, String merk, double harga, int kapasitasBaterai) {
+    public Smartphone(String nama, String merk, double harga, int kapasitasBaterai) throws Exception {
         super(nama, merk, harga);
+        if (kapasitasBaterai <= 0) {
+            throw new Exception("Kapasitas baterai tidak valid! Harus lebih dari 0 mAh.");
+        }
         this.kapasitasBaterai = kapasitasBaterai;
     }
 
@@ -12,7 +15,10 @@ public class Smartphone extends Produk implements DapatDipinjam {
         return this.kapasitasBaterai;
     }
 
-    public void setKapasitasBaterai(int kapasitasBaterai) {
+    public void setKapasitasBaterai(int kapasitasBaterai) throws Exception {
+        if (kapasitasBaterai <= 0) {
+            throw new Exception("Kapasitas baterai tidak valid!");
+        }
         this.kapasitasBaterai = kapasitasBaterai;
     }
 

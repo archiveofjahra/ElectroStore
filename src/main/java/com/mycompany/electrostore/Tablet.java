@@ -3,8 +3,11 @@ package com.mycompany.electrostore;
 public class Tablet extends Produk implements DapatDinilai {
     private double ukuranLayar;
 
-    public Tablet(String nama, String merk, double harga, double ukuranLayar) {
+    public Tablet(String nama, String merk, double harga, double ukuranLayar) throws Exception {
         super(nama, merk, harga);
+        if (ukuranLayar <= 0) {
+            throw new Exception("Ukuran layar tidak valid! Harus lebih besar dari 0 inci.");
+        }
         this.ukuranLayar = ukuranLayar;
     }
 
@@ -12,7 +15,10 @@ public class Tablet extends Produk implements DapatDinilai {
         return this.ukuranLayar;
     }
 
-    public void setUkuranLayar(double ukuranLayar) {
+    public void setUkuranLayar(double ukuranLayar) throws Exception {
+        if (ukuranLayar <= 0) {
+            throw new Exception("Ukuran layar tidak valid!");
+        }
         this.ukuranLayar = ukuranLayar;
     }
 

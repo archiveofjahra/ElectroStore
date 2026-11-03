@@ -3,8 +3,11 @@ package com.mycompany.electrostore;
 public class Laptop extends Produk implements DapatDipinjam, DapatDinilai {
     private int ramGB;
 
-    public Laptop(String nama, String merk, double harga, int ramGB) {
+    public Laptop(String nama, String merk, double harga, int ramGB) throws Exception {
         super(nama, merk, harga);
+        if (ramGB <= 0) {
+            throw new Exception("Kapasitas RAM harus lebih besar dari 0 GB!");
+        }
         this.ramGB = ramGB;
     }
 
@@ -12,7 +15,10 @@ public class Laptop extends Produk implements DapatDipinjam, DapatDinilai {
         return this.ramGB;
     }
 
-    public void setRamGB(int ramGB) {
+    public void setRamGB(int ramGB) throws Exception {
+        if (ramGB <= 0) {
+            throw new Exception("Kapasitas RAM tidak valid!");
+        }
         this.ramGB = ramGB;
     }
 
