@@ -1,6 +1,9 @@
 package com.mycompany.electrostore;
 
-public abstract class Produk {
+import java.io.Serializable;
+
+public abstract class Produk implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String nama;
     private String merk;
     private double harga;

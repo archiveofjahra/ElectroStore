@@ -1,5 +1,11 @@
 package com.mycompany.electrostore;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.InputMismatchException;
@@ -56,7 +62,7 @@ public class ElectroStore {
             }
         }
         if (!ditemukan) {
-            throw new ProdukTidakDitemukanException("Tidak ada perangkat di bawah batas harga Rp" + (long)hargaMaksimal);
+            throw new ProdukTidakDitemukanException("Tidak ada perangkat di bawah batas harga Rp" + (long) hargaMaksimal);
         }
     }
 
@@ -74,6 +80,41 @@ public class ElectroStore {
         }
     }
 
+    public static void simpanDataKeFile(ArrayList<Produk> daftarProduk, HashMap<String, Member> dataMember, ArrayList<TransaksiSewa> daftarTransaksi) {
+        try {
+            FileOutputStream fileKeluar = new FileOutputStream("data_electrostore.dat");
+            ObjectOutputStream mesinPembeku = new ObjectOutputStream(fileKeluar);
+
+            mesinPembeku.writeObject(daftarProduk);
+            mesinPembeku.writeObject(dataMember);
+            mesinPembeku.writeObject(daftarTransaksi);
+
+            mesinPembeku.close();
+            System.out.println("-> [SYSTEM LOG] Seluruh data berhasil disimpan (Serialization) ke dalam Harddisk!");
+        } catch (Exception e) {
+            System.out.println("-> [SYSTEM ERROR] Gagal menyimpan data: " + e.getMessage());
+        }
+    }
+
+    public static void bacaLogTransaksi() {
+        System.out.println("\n>>> RIWAYAT LOG TRANSAKSI (FILE I/O TEKS) <<<");
+        try {
+            File fileLog = new File("log_transaksi.txt");
+            if (!fileLog.exists()) {
+                System.out.println("[-] Belum ada log transaksi di file log_transaksi.txt.");
+                return;
+            }
+            Scanner mesinBaca = new Scanner(fileLog);
+            while (mesinBaca.hasNextLine()) {
+                System.out.println(mesinBaca.nextLine());
+            }
+            mesinBaca.close();
+        } catch (FileNotFoundException e) {
+            System.out.println("[-] Gagal membuka file log.");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -83,26 +124,48 @@ public class ElectroStore {
 
         RuangServis ruangServisToko = new RuangServis("Rae (Teknisi Utama)");
 
+        boolean berhasilMuat = false;
         try {
-            daftarProduk.add(new Laptop("ThinkPad L14", "Lenovo", 12500000, 16));
-            daftarProduk.add(new Laptop("ProBook 630 G8", "HP", 11000000, 8));
-            daftarProduk.add(new Smartphone("Galaxy S23", "Samsung", 13000000, 3900));
-            daftarProduk.add(new Smartphone("Redmi Note 12", "Xiaomi", 2500000, 5000));
-            daftarProduk.add(new Tablet("iPad Air 5", "Apple", 10500000, 10.9));
-            daftarProduk.add(new Smartwatch("Galaxy Watch 5", "Samsung", 3800000, true));
+            File cekFile = new File("data_electrostore.dat");
+            if (cekFile.exists()) {
+                FileInputStream fileMasuk = new FileInputStream(cekFile);
+                ObjectInputStream mesinPembangkit = new ObjectInputStream(fileMasuk);
 
-            dataMember.put("MBR001", new Member("MBR001", "Rae Atikah"));
-            dataMember.put("MBR002", new Member("MBR002", "Devi Muliyanti"));
-            dataMember.put("MBR003", new Member("MBR003", "Aisah"));
+                daftarProduk = (ArrayList<Produk>) mesinPembangkit.readObject();
+                dataMember = (HashMap<String, Member>) mesinPembangkit.readObject();
+                daftarTransaksi = (ArrayList<TransaksiSewa>) mesinPembangkit.readObject();
+
+                Produk.totalProdukBerhasilDibuat = daftarProduk.size();
+                mesinPembangkit.close();
+                berhasilMuat = true;
+                System.out.println("-> [SYSTEM LOG] Data sistem berhasil dimuat ulang dari penyimpanan (Deserialization).");
+            }
         } catch (Exception e) {
-            System.out.println("Inisialisasi data awal gagal: " + e.getMessage());
+            System.out.println("-> [SYSTEM ERROR] Gagal memuat data: " + e.getMessage());
+        }
+
+        if (!berhasilMuat) {
+            try {
+                daftarProduk.add(new Laptop("ThinkPad L14", "Lenovo", 12500000, 16));
+                daftarProduk.add(new Laptop("ProBook 630 G8", "HP", 11000000, 8));
+                daftarProduk.add(new Smartphone("Galaxy S23", "Samsung", 13000000, 3900));
+                daftarProduk.add(new Smartphone("Redmi Note 12", "Xiaomi", 2500000, 5000));
+                daftarProduk.add(new Tablet("iPad Air 5", "Apple", 10500000, 10.9));
+                daftarProduk.add(new Smartwatch("Galaxy Watch 5", "Samsung", 3800000, true));
+
+                dataMember.put("MBR001", new Member("MBR001", "Rae Atikah"));
+                dataMember.put("MBR002", new Member("MBR002", "Devi Muliyanti"));
+                dataMember.put("MBR003", new Member("MBR003", "Aisah"));
+            } catch (Exception e) {
+                System.out.println("Inisialisasi data awal gagal: " + e.getMessage());
+            }
         }
 
         boolean isRunning = true;
 
         while (isRunning) {
             System.out.println("\n==================================================");
-            System.out.println("   ELECTROSTORE ADVANCED INVENTORY SYSTEM (MODUL 9)");
+            System.out.println("   ELECTROSTORE ADVANCED INVENTORY SYSTEM (MODUL 11)");
             System.out.println("==================================================");
             System.out.println(" [1] Tambah Produk Baru (ArrayList)");
             System.out.println(" [2] Daftar Seluruh Perangkat & Layanan");
@@ -113,9 +176,10 @@ public class ElectroStore {
             System.out.println(" [7] Transaksi Sewa / Peminjaman Perangkat");
             System.out.println(" [8] Kelola Data Member Toko (Demo HashMap)");
             System.out.println(" [9] Laporan Aset & Riwayat Transaksi");
-            System.out.println(" [10] Keluar");
+            System.out.println(" [10] Baca File Log Transaksi (File I/O Teks)");
+            System.out.println(" [11] Simpan & Keluar (Serialization)");
             System.out.println("==================================================");
-            System.out.print("Pilih Menu Opsi (1-10): ");
+            System.out.print("Pilih Menu Opsi (1-11): ");
 
             try {
                 int pilihan = scanner.nextInt();
@@ -429,7 +493,15 @@ public class ElectroStore {
                     }
 
                     case 10 -> {
-                        System.out.println("\n==================================================");
+                        bacaLogTransaksi();
+                        System.out.print("\nTekan Enter untuk kembali...");
+                        scanner.nextLine();
+                    }
+
+                    case 11 -> {
+                        System.out.println("\nMenyimpan seluruh data ke penyimpanan permanen...");
+                        simpanDataKeFile(daftarProduk, dataMember, daftarTransaksi);
+                        System.out.println("==================================================");
                         System.out.println(" TERIMA KASIH TELAH MENGGUNAKAN ELECTROSTORE SYSTEM");
                         System.out.println("==================================================");
                         isRunning = false;

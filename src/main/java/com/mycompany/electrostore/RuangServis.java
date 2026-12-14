@@ -1,6 +1,9 @@
 package com.mycompany.electrostore;
 
-public class RuangServis {
+import java.io.Serializable;
+
+public class RuangServis implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String namaTeknisi;
 
     public RuangServis(String namaTeknisi) {
@@ -13,7 +16,7 @@ public class RuangServis {
         System.out.println("   Teknisi Penanggung Jawab: " + this.namaTeknisi);
         System.out.println("==================================================");
         System.out.println("Memeriksa Produk: " + item.getNama());
-        
+
         item.garansi();
 
         if (item instanceof DapatDipinjam) {

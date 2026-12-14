@@ -1,6 +1,11 @@
 package com.mycompany.electrostore;
 
-public class TransaksiSewa {
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.Serializable;
+
+public class TransaksiSewa implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Member member;
     private Produk produk;
     private int durasiHari;
@@ -15,6 +20,19 @@ public class TransaksiSewa {
         this.member = member;
         this.produk = produk;
         this.durasiHari = durasiHari;
+
+        catatLogKeFile();
+    }
+
+    private void catatLogKeFile() {
+        try {
+            FileWriter pipaTulis = new FileWriter("log_transaksi.txt", true);
+            String log = "Penyewa: " + member.getNama() + " (" + member.getIdMember() + ") | Perangkat: " + produk.getNama() + " | Durasi: " + durasiHari + " Hari\n";
+            pipaTulis.write(log);
+            pipaTulis.close();
+        } catch (IOException e) {
+            System.out.println("Peringatan: Gagal menulis log transaksi ke file. " + e.getMessage());
+        }
     }
 
     public void tampilkanDetailTransaksi() {
