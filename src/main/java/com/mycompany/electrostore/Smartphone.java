@@ -29,6 +29,12 @@ public class Smartphone extends Produk implements DapatDipinjam {
     }
 
     @Override
+    public String getInfoTeks() {
+        return String.format("[Smartphone] Nama: %-18s | Merk: %-10s | Harga: Rp%-10.0f | Baterai: %d mAh",
+                getNama(), getMerk(), getHarga(), this.kapasitasBaterai);
+    }
+
+    @Override
     public void garansi() {
         System.out.println("   -> Info Garansi: Garansi Resmi Smartphone 1 Tahun.");
     }

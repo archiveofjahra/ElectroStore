@@ -51,5 +51,9 @@ public abstract class Produk implements Serializable {
         System.out.printf("Nama: %-18s | Merk: %-10s | Harga: Rp%.0f", this.nama, this.merk, this.harga);
     }
 
+    public String getInfoTeks() {
+        return String.format("Nama: %-18s | Merk: %-10s | Harga: Rp%.0f", this.nama, this.merk, this.harga);
+    }
+
     public abstract void garansi();
 }

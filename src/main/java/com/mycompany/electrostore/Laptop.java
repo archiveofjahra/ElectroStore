@@ -29,6 +29,12 @@ public class Laptop extends Produk implements DapatDipinjam, DapatDinilai {
     }
 
     @Override
+    public String getInfoTeks() {
+        return String.format("[Laptop]     Nama: %-18s | Merk: %-10s | Harga: Rp%-10.0f | RAM: %d GB",
+                getNama(), getMerk(), getHarga(), this.ramGB);
+    }
+
+    @Override
     public void garansi() {
         System.out.println("   -> Info Garansi: Garansi Resmi Laptop 2 Tahun.");
     }

@@ -24,6 +24,13 @@ public class Smartwatch extends Produk implements DapatDinilai {
     }
 
     @Override
+    public String getInfoTeks() {
+        String statusAir = isTahanAir() ? "Tahan Air" : "Tidak Tahan Air";
+        return String.format("[Smartwatch] Nama: %-18s | Merk: %-10s | Harga: Rp%-10.0f | Fitur: %s",
+                getNama(), getMerk(), getHarga(), statusAir);
+    }
+
+    @Override
     public void garansi() {
         System.out.println("   -> Info Garansi: Garansi Resmi Smartwatch 1 Tahun.");
     }

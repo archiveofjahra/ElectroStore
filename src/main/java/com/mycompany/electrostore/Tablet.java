@@ -29,6 +29,12 @@ public class Tablet extends Produk implements DapatDinilai {
     }
 
     @Override
+    public String getInfoTeks() {
+        return String.format("[Tablet]     Nama: %-18s | Merk: %-10s | Harga: Rp%-10.0f | Layar: %.1f Inci",
+                getNama(), getMerk(), getHarga(), this.ukuranLayar);
+    }
+
+    @Override
     public void garansi() {
         System.out.println("   -> Info Garansi: Garansi Resmi Tablet 1 Tahun.");
     }
