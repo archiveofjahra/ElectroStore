@@ -35,6 +35,15 @@ public class TransaksiSewa implements Serializable {
         }
     }
 
+    public void catatLogKeFile(String namaFile) {
+        try (FileWriter pipaTulis = new FileWriter(namaFile, true)) {
+            String log = "Penyewa: " + member.getNama() + " (" + member.getIdMember() + ") | Perangkat: " + produk.getNama() + " | Durasi: " + durasiHari + " Hari\n";
+            pipaTulis.write(log);
+        } catch (IOException e) {
+            System.out.println("Peringatan: Gagal menulis log transaksi ke file. " + e.getMessage());
+        }
+    }
+
     public void tampilkanDetailTransaksi() {
         System.out.printf("Penyewa: %-15s (%s) | Perangkat: %-15s | Durasi: %d Hari%n",
                 member.getNama(), member.getIdMember(), produk.getNama(), durasiHari);

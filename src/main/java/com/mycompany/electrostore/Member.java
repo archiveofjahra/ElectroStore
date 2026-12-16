@@ -6,24 +6,36 @@ public class Member implements Serializable {
     private static final long serialVersionUID = 1L;
     private String idMember;
     private String nama;
+    private String noHp;
 
-    public Member(String idMember, String nama) throws Exception {
-        if (idMember.isEmpty() || nama.isEmpty()) {
-            throw new Exception("ID dan Nama Member tidak boleh kosong!");
-        }
+    public Member(String idMember, String nama) {
+        this(idMember, nama, "-");
+    }
+
+    public Member(String idMember, String nama, String noHp) {
         this.idMember = idMember;
         this.nama = nama;
+        this.noHp = noHp;
     }
 
     public String getIdMember() {
-        return this.idMember;
+        return idMember;
     }
 
     public String getNama() {
-        return this.nama;
+        return nama;
     }
 
-    public void tampilkanInfo() {
-        System.out.println("- ID: " + this.idMember + " | Nama: " + this.nama);
+    public void setNama(String nama) {
+        this.nama = nama;
+    }
+
+    public String getNoHp() {
+        return (noHp != null) ? noHp : "-";
+    }
+
+    @Override
+    public String toString() {
+        return idMember + " - " + nama + " (" + getNoHp() + ")";
     }
 }

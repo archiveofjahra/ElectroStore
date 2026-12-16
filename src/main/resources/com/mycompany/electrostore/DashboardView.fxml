@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefHeight="620.0" prefWidth="920.0"
+            style="-fx-background-color: #FDF8FA;"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.mycompany.electrostore.DashboardController">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12"
+              style="-fx-background-color: #F4C2D7; -fx-padding: 14 20;">
+            <Label text="ELECTROSTORE — SISTEM MANAJEMEN INVENTARIS &amp; SEWA"
+                   style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #3B1E2B;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblInfoUser" text="Admin: Vidia"
+                   style="-fx-font-weight: bold; -fx-text-fill: #3B1E2B;"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="1. Kelola Produk (Form Input)">
+                <HBox spacing="18" style="-fx-padding: 16;">
+                    <VBox spacing="8" prefWidth="390"
+                          style="-fx-background-color: #FFFFFF; -fx-padding: 14; -fx-border-color: #E2C6D4; -fx-border-radius: 6;">
+                        <Label text="Form Tambah Perangkat Elektronik"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+
+                        <Label text="Jenis Perangkat:"/>
+                        <HBox spacing="10">
+                            <fx:define>
+                                <ToggleGroup fx:id="tgJenis"/>
+                            </fx:define>
+                            <RadioButton fx:id="rbLaptop" text="Laptop" toggleGroup="$tgJenis" selected="true"/>
+                            <RadioButton fx:id="rbSmartphone" text="Smartphone" toggleGroup="$tgJenis"/>
+                            <RadioButton fx:id="rbTablet" text="Tablet" toggleGroup="$tgJenis"/>
+                            <RadioButton fx:id="rbSmartwatch" text="Watch" toggleGroup="$tgJenis"/>
+                        </HBox>
+
+                        <Label text="Nama Produk:"/>
+                        <TextField fx:id="tfNamaProduk" promptText="Contoh: ThinkPad X1 Carbon"/>
+                        <Label fx:id="lblErrNama" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <Label text="Merk / Brand:"/>
+                        <ComboBox fx:id="cbMerk" prefWidth="360" promptText="Pilih Merk Perangkat"/>
+                        <Label fx:id="lblErrMerk" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <HBox spacing="10">
+                            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                                <Label text="Harga (Rp):"/>
+                                <TextField fx:id="tfHarga" promptText="Contoh: 12500000"/>
+                            </VBox>
+                            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                                <Label text="Spesifikasi Angka (RAM/mAh/Inci):"/>
+                                <TextField fx:id="tfSpek" promptText="Contoh: 16"/>
+                            </VBox>
+                        </HBox>
+                        <Label fx:id="lblErrAngka" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <Label text="Tanggal Masuk Inventaris:"/>
+                        <DatePicker fx:id="dpTanggalMasuk" prefWidth="360"/>
+
+                        <Label text="Catatan / Kelengkapan Unit:"/>
+                        <TextArea fx:id="taCatatan" prefRowCount="2" promptText="Contoh: Unit baru segel resmi + charger ori"/>
+
+                        <CheckBox fx:id="chkGaransi" text="Bergaransi Resmi 12 Bulan" selected="true"/>
+
+                        <HBox spacing="10" style="-fx-padding: 6 0 0 0;">
+                            <Button fx:id="btnSimpanProduk" text="Simpan Produk" onAction="#handleAksiProduk"
+                                    style="-fx-background-color: #D87093; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                            <Button fx:id="btnResetForm" text="Reset Form" onAction="#handleAksiProduk"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox spacing="10" HBox.hgrow="ALWAYS"
+                          style="-fx-background-color: #FFFFFF; -fx-padding: 14; -fx-border-color: #E2C6D4; -fx-border-radius: 6;">
+                        <Label text="Daftar Inventaris Produk (Double-Click untuk Detail)"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+                        <TextField fx:id="tfCariProduk" promptText="Ketik nama/merk untuk filter langsung (KeyEvent)..."
+                                   onKeyReleased="#handleCariKeyReleased"/>
+                        <ListView fx:id="lvProduk" VBox.vgrow="ALWAYS" onMouseClicked="#handleKlikListProduk"/>
+                        <HBox spacing="10">
+                            <Button fx:id="btnUbahHarga" text="Ubah Harga (Dialog)" onAction="#handleUbahHargaDialog"/>
+                            <Button fx:id="btnHapusProduk" text="Hapus Terpilih" onAction="#handleHapusProduk"
+                                    style="-fx-background-color: #E57373; -fx-text-fill: white;"/>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </Tab>
+
+            <Tab text="2. Registrasi Member">
+                <HBox spacing="18" style="-fx-padding: 16;">
+                    <VBox spacing="8" prefWidth="380"
+                          style="-fx-background-color: #FFFFFF; -fx-padding: 14; -fx-border-color: #E2C6D4; -fx-border-radius: 6;">
+                        <Label text="Form Registrasi Member Baru"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+
+                        <Label text="ID Member (Format MBR-XX):"/>
+                        <TextField fx:id="tfIdMember" promptText="Contoh: MBR-04"/>
+                        <Label fx:id="lblErrIdMember" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <Label text="Nama Lengkap:"/>
+                        <TextField fx:id="tfNamaMember" promptText="Contoh: RAEREA"/>
+                        <Label fx:id="lblErrNamaMember" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <Label text="Nomor HP (10–13 Digit Angka):"/>
+                        <TextField fx:id="tfNoHp" promptText="Contoh: 081234567890" onKeyPressed="#handleEnterMember"/>
+                        <Label fx:id="lblErrHp" text="" style="-fx-text-fill: #D32F2F; -fx-font-size: 11px;"/>
+
+                        <Button text="Daftarkan Member" onAction="#handleTambahMember"
+                                style="-fx-background-color: #D87093; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                    </VBox>
+
+                    <VBox spacing="10" HBox.hgrow="ALWAYS"
+                          style="-fx-background-color: #FFFFFF; -fx-padding: 14; -fx-border-color: #E2C6D4; -fx-border-radius: 6;">
+                        <Label text="Daftar Member Terdaftar"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+                        <ListView fx:id="lvMember" VBox.vgrow="ALWAYS"/>
+                        <Button text="Ubah Nama Member (Dialog)" onAction="#handleUbahNamaMember"/>
+                    </VBox>
+                </HBox>
+            </Tab>
+
+            <Tab text="3. Transaksi Sewa &amp; Log">
+                <VBox spacing="12" style="-fx-padding: 16;">
+                    <HBox spacing="12" alignment="CENTER_LEFT"
+                          style="-fx-background-color: #FFFFFF; -fx-padding: 14; -fx-border-color: #E2C6D4; -fx-border-radius: 6;">
+                        <VBox spacing="4">
+                            <Label text="Pilih Member Penyewa:"/>
+                            <ComboBox fx:id="cbPenyewa" prefWidth="210" promptText="Pilih Member"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Pilih Perangkat:"/>
+                            <ComboBox fx:id="cbProdukSewa" prefWidth="220" promptText="Pilih Perangkat"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Durasi (Hari):"/>
+                            <TextField fx:id="tfLamaHari" prefWidth="100" promptText="Contoh: 3"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text=" "/>
+                            <Button text="Proses Sewa &amp; Catat Log" onAction="#handleProsesSewa"
+                                    style="-fx-background-color: #81C784; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text=" "/>
+                            <Button text="Simpan State Biner (.dat)" onAction="#handleSimpanBiner"/>
+                        </VBox>
+                    </HBox>
+
+                    <Label text="Riwayat Log Transaksi (log_transaksi.txt):"
+                           style="-fx-font-weight: bold;"/>
+                    <TextArea fx:id="taLogTransaksi" editable="false" VBox.vgrow="ALWAYS"
+                              style="-fx-font-family: 'Consolas', monospace;"/>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>
