@@ -1,5 +1,8 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
 
+import com.mycompany.electrostore.model.Produk;
+import com.mycompany.electrostore.model.DapatDipinjam;
+import com.mycompany.electrostore.model.DapatDinilai;
 import java.io.Serializable;
 
 public class RuangServis implements Serializable {

@@ -1,4 +1,7 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
+
+import com.mycompany.electrostore.model.DapatDipinjam;
+import com.mycompany.electrostore.model.DapatDinilai;
 
 public class Laptop extends Produk implements DapatDipinjam, DapatDinilai {
     private int ramGB;

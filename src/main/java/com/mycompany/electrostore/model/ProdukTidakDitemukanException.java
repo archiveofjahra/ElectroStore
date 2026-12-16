@@ -1,4 +1,4 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
 
 public class ProdukTidakDitemukanException extends Exception {
     public ProdukTidakDitemukanException(String message) {

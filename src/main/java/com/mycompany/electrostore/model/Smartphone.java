@@ -1,4 +1,6 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
+
+import com.mycompany.electrostore.model.DapatDipinjam;
 
 public class Smartphone extends Produk implements DapatDipinjam {
     private int kapasitasBaterai;

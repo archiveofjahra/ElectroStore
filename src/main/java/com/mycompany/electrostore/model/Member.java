@@ -1,4 +1,4 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
 
 import java.io.Serializable;
 

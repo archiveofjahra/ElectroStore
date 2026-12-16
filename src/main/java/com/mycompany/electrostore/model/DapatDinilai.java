@@ -1,4 +1,4 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
 
 public interface DapatDinilai {
     void beriRating(int bintang);

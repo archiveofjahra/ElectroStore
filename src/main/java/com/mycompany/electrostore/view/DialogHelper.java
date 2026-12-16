@@ -1,4 +1,4 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.view;
 
 import java.util.List;
 import java.util.Optional;

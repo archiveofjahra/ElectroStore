@@ -1,4 +1,6 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.model;
+
+import com.mycompany.electrostore.model.DapatDinilai;
 
 public class Tablet extends Produk implements DapatDinilai {
     private double ukuranLayar;

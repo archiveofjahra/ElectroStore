@@ -1,3 +1,4 @@
 Penyewa: Rae Atikah (MBR001) | Perangkat: ThinkPad L14 | Durasi: 3 Hari
 Penyewa: Akbar Rido Novanda (MBR-02) | Perangkat: Galaxy S23 | Durasi: 14 Hari
 Penyewa: Akbar Rido Novanda (MBR-02) | Perangkat: Galaxy Watch 5 | Durasi: 3 Hari
+[2026-12-16] Penyewa: Vidia Zahra Atikah (MBR-01) | Perangkat: ThinkPad L14 | Durasi: 5 Hari | Total: Rp1250000

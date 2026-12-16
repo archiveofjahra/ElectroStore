@@ -1,17 +1,12 @@
-package com.mycompany.electrostore;
+package com.mycompany.electrostore.controller;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.FileReader;
+import com.mycompany.electrostore.model.*;
+import com.mycompany.electrostore.view.DialogHelper;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -22,9 +17,17 @@ import javafx.scene.input.MouseEvent;
 
 public class DashboardController {
 
-    private static final String FILE_DATA = "data_electrostore.dat";
-    private static final String FILE_LOG = "log_transaksi.txt";
+    private static final String STYLE_ERROR_BORDER = "-fx-border-color: red;";
+    private static final String POLA_ID_MEMBER = "^MBR-\\d{2,3}$";
+    private static final String POLA_NO_HP = "^08\\d{8,11}$";
+    private static final List<String> DAFTAR_MERK = List.of("Lenovo", "Samsung", "Apple", "HP", "Asus", "Xiaomi");
+    private static final List<String> METODE_BAYAR = Arrays.asList("QRIS", "Transfer Bank (BRI/BNI)", "Tunai di Toko");
 
+    private ElectroStoreModel model;
+    private Runnable onLogoutCallback;
+    private final List<Integer> indeksTampil = new ArrayList<>();
+
+    @FXML private Label lblJudulToko, lblInfoUser, lblStatusBar, lblStatistik;
     @FXML private RadioButton rbLaptop, rbSmartphone, rbTablet, rbSmartwatch;
     @FXML private TextField tfNamaProduk, tfHarga, tfSpek, tfCariProduk;
     @FXML private ComboBox<String> cbMerk;
@@ -42,101 +45,54 @@ public class DashboardController {
     @FXML private TextField tfLamaHari;
     @FXML private TextArea taLogTransaksi;
 
-    private ArrayList<Produk> daftarProduk = new ArrayList<>();
-    private HashMap<String, Member> daftarMember = new HashMap<>();
-
     @FXML
     public void initialize() {
-        cbMerk.getItems().addAll("Lenovo", "Samsung", "Apple", "HP", "Asus", "Xiaomi");
+        cbMerk.getItems().addAll(DAFTAR_MERK);
         dpTanggalMasuk.setValue(LocalDate.now());
-        muatDataSistem();
+    }
+
+    public void initData(ElectroStoreModel model, String namaPetugas, Runnable onLogout) {
+        this.model = model;
+        this.onLogoutCallback = onLogout;
+        lblJudulToko.setText(model.getNamaToko().toUpperCase() + " — SISTEM MANAJEMEN INVENTARIS & SEWA");
+        lblInfoUser.setText("Petugas: " + namaPetugas);
         segarkanTampilan();
-        muatLogKeTextArea();
     }
 
     @FXML
     private void handleAksiProduk(ActionEvent event) {
         Button sumber = (Button) event.getSource();
-        if (sumber.getId().equals("btnSimpanProduk")) {
+        if ("btnSimpanProduk".equals(sumber.getId())) {
             simpanProdukBaru();
-        } else if (sumber.getId().equals("btnResetForm")) {
+        } else if ("btnResetForm".equals(sumber.getId())) {
             resetFormProduk();
+            lblStatusBar.setText("Form input produk dibersihkan.");
         }
     }
 
     private void simpanProdukBaru() {
-        resetLabelErrorProduk();
-        boolean valid = true;
-
-        String nama = tfNamaProduk.getText().trim();
-        String merk = cbMerk.getValue();
-        String hargaStr = tfHarga.getText().trim();
-        String spekStr = tfSpek.getText().trim();
-        LocalDate tgl = dpTanggalMasuk.getValue();
-        String catatan = taCatatan.getText().trim();
-
-        if (nama.isEmpty()) {
-            lblErrNama.setText("Nama produk wajib diisi!");
-            tfNamaProduk.setStyle("-fx-border-color: red;");
-            valid = false;
+        if (!validasiFormProduk()) {
+            return;
         }
-        if (merk == null) {
-            lblErrMerk.setText("Merk perangkat wajib dipilih!");
-            cbMerk.setStyle("-fx-border-color: red;");
-            valid = false;
-        }
-        if (tgl == null) {
-            DialogHelper.tampilkanPeringatan("Validasi Tanggal", "Tanggal masuk inventaris tidak boleh kosong.");
-            valid = false;
-        }
-
-        for (Produk p : daftarProduk) {
-            if (p.getNama().equalsIgnoreCase(nama)) {
-                lblErrNama.setText("Produk dengan nama '" + nama + "' sudah terdaftar!");
-                tfNamaProduk.setStyle("-fx-border-color: red;");
-                valid = false;
-                break;
-            }
-        }
-
-        if (!valid) return;
-
         try {
-            double harga = Double.parseDouble(hargaStr);
-            if (harga < 100000) {
-                throw new IllegalArgumentException("Harga minimal perangkat adalah Rp100.000.");
-            }
+            Produk produkBaru = buatProdukDariForm();
+            model.tambahProduk(produkBaru);
 
-            Produk produkBaru;
-            if (rbLaptop.isSelected()) {
-                int ram = Integer.parseInt(spekStr);
-                if (ram <= 0) throw new IllegalArgumentException("Kapasitas RAM harus lebih dari 0 GB.");
-                produkBaru = new Laptop(nama, merk, harga, ram);
-            } else if (rbSmartphone.isSelected()) {
-                int bat = Integer.parseInt(spekStr);
-                if (bat <= 0) throw new IllegalArgumentException("Kapasitas baterai harus lebih dari 0 mAh.");
-                produkBaru = new Smartphone(nama, merk, harga, bat);
-            } else if (rbTablet.isSelected()) {
-                double layar = Double.parseDouble(spekStr);
-                if (layar <= 0) throw new IllegalArgumentException("Ukuran layar harus lebih dari 0 inci.");
-                produkBaru = new Tablet(nama, merk, harga, layar);
-            } else {
-                boolean tahanAir = chkGaransi.isSelected();
-                produkBaru = new Smartwatch(nama, merk, harga, tahanAir);
-            }
+            LocalDate tgl = dpTanggalMasuk.getValue();
+            String catatan = taCatatan.getText().trim();
+            boolean garansi = chkGaransi.isSelected();
 
-            daftarProduk.add(produkBaru);
             segarkanTampilan();
             resetFormProduk();
+            lblStatusBar.setText("Produk '" + produkBaru.getNama() + "' ditambahkan.");
             DialogHelper.tampilkanInfo("Berhasil",
                     "Produk berhasil ditambahkan!\nTanggal: " + tgl
-                    + "\nGaransi: " + (chkGaransi.isSelected() ? "Resmi 12 Bulan" : "Non-Garansi")
+                    + "\nGaransi: " + (garansi ? "Resmi 12 Bulan" : "Non-Garansi")
                     + (catatan.isEmpty() ? "" : "\nCatatan: " + catatan));
-
         } catch (NumberFormatException e) {
             lblErrAngka.setText("Harga dan spesifikasi harus berupa angka yang valid!");
-            tfHarga.setStyle("-fx-border-color: red;");
-            tfSpek.setStyle("-fx-border-color: red;");
+            tfHarga.setStyle(STYLE_ERROR_BORDER);
+            tfSpek.setStyle(STYLE_ERROR_BORDER);
             DialogHelper.tampilkanError("Format Angka Salah", "Pastikan kolom Harga dan Spesifikasi hanya berisi angka.");
         } catch (Exception e) {
             lblErrAngka.setText(e.getMessage());
@@ -144,23 +100,62 @@ public class DashboardController {
         }
     }
 
+    private boolean validasiFormProduk() {
+        resetLabelErrorProduk();
+        boolean valid = true;
+
+        if (tfNamaProduk.getText().trim().isEmpty()) {
+            lblErrNama.setText("Nama produk wajib diisi!");
+            tfNamaProduk.setStyle(STYLE_ERROR_BORDER);
+            valid = false;
+        }
+        if (cbMerk.getValue() == null) {
+            lblErrMerk.setText("Merk perangkat wajib dipilih!");
+            cbMerk.setStyle(STYLE_ERROR_BORDER);
+            valid = false;
+        }
+        if (dpTanggalMasuk.getValue() == null) {
+            DialogHelper.tampilkanPeringatan("Validasi Tanggal", "Tanggal masuk inventaris tidak boleh kosong.");
+            valid = false;
+        }
+        return valid;
+    }
+
+    private Produk buatProdukDariForm() throws Exception {
+        String nama = tfNamaProduk.getText().trim();
+        String merk = cbMerk.getValue();
+        double harga = Double.parseDouble(tfHarga.getText().trim());
+        String spekStr = tfSpek.getText().trim();
+
+        if (rbLaptop.isSelected()) {
+            int ram = Integer.parseInt(spekStr);
+            if (ram <= 0) throw new IllegalArgumentException("Kapasitas RAM harus lebih dari 0 GB.");
+            return new Laptop(nama, merk, harga, ram);
+        } else if (rbSmartphone.isSelected()) {
+            int bat = Integer.parseInt(spekStr);
+            if (bat <= 0) throw new IllegalArgumentException("Kapasitas baterai harus lebih dari 0 mAh.");
+            return new Smartphone(nama, merk, harga, bat);
+        } else if (rbTablet.isSelected()) {
+            double layar = Double.parseDouble(spekStr);
+            if (layar <= 0) throw new IllegalArgumentException("Ukuran layar harus lebih dari 0 inci.");
+            return new Tablet(nama, merk, harga, layar);
+        } else {
+            return new Smartwatch(nama, merk, harga, chkGaransi.isSelected());
+        }
+    }
+
     @FXML
     private void handleCariKeyReleased(KeyEvent event) {
-        String keyword = tfCariProduk.getText().trim().toLowerCase();
-        lvProduk.getItems().clear();
-        for (Produk p : daftarProduk) {
-            if (p.getNama().toLowerCase().contains(keyword) || p.getMerk().toLowerCase().contains(keyword)) {
-                lvProduk.getItems().add(p.getInfoTeks());
-            }
-        }
+        muatListProduk(tfCariProduk.getText());
+        lblStatusBar.setText("Filter pencarian: \"" + tfCariProduk.getText() + "\"");
     }
 
     @FXML
     private void handleKlikListProduk(MouseEvent event) {
         if (event.getClickCount() == 2) {
-            int idx = lvProduk.getSelectionModel().getSelectedIndex();
-            if (idx >= 0 && idx < daftarProduk.size()) {
-                Produk p = daftarProduk.get(idx);
+            int idxList = lvProduk.getSelectionModel().getSelectedIndex();
+            if (idxList >= 0 && idxList < indeksTampil.size()) {
+                Produk p = model.getProdukInt(indeksTampil.get(idxList));
                 DialogHelper.tampilkanInfo("Detail Spesifikasi Perangkat",
                         "Nama Perangkat : " + p.getNama()
                         + "\nMerk           : " + p.getMerk()
@@ -172,12 +167,14 @@ public class DashboardController {
 
     @FXML
     private void handleUbahHargaDialog() {
-        int idx = lvProduk.getSelectionModel().getSelectedIndex();
-        if (idx < 0) {
+        int idxList = lvProduk.getSelectionModel().getSelectedIndex();
+        if (idxList < 0) {
             DialogHelper.tampilkanPeringatan("Pilih Produk", "Silakan pilih produk di daftar terlebih dahulu.");
             return;
         }
-        Produk terpilih = daftarProduk.get(idx);
+        int idxAsli = indeksTampil.get(idxList);
+        Produk terpilih = model.getProdukInt(idxAsli);
+
         Optional<String> inputHarga = DialogHelper.tampilkanInputTeks(
                 "Ubah Harga Produk",
                 "Perbarui Harga: " + terpilih.getNama(),
@@ -188,10 +185,7 @@ public class DashboardController {
         inputHarga.ifPresent(nilaiBaru -> {
             try {
                 double hargaBaru = Double.parseDouble(nilaiBaru.trim());
-                if (hargaBaru < 100000) {
-                    throw new IllegalArgumentException("Harga tidak boleh di bawah Rp100.000.");
-                }
-                terpilih.setHarga(hargaBaru);
+                model.ubahHargaProduk(idxAsli, hargaBaru);
                 segarkanTampilan();
                 DialogHelper.tampilkanInfo("Sukses", "Harga " + terpilih.getNama() + " berhasil diperbarui.");
             } catch (NumberFormatException e) {
@@ -204,19 +198,21 @@ public class DashboardController {
 
     @FXML
     private void handleHapusProduk() {
-        int idx = lvProduk.getSelectionModel().getSelectedIndex();
-        if (idx < 0) {
+        int idxList = lvProduk.getSelectionModel().getSelectedIndex();
+        if (idxList < 0) {
             DialogHelper.tampilkanPeringatan("Pilih Produk", "Pilih produk yang ingin dihapus dari daftar.");
             return;
         }
-        Produk p = daftarProduk.get(idx);
+        int idxAsli = indeksTampil.get(idxList);
+        Produk p = model.getProdukInt(idxAsli);
+
         boolean setuju = DialogHelper.tampilkanKonfirmasi(
                 "Konfirmasi Hapus",
                 "Hapus Perangkat dari Inventaris",
                 "Apakah Anda yakin ingin menghapus '" + p.getNama() + "'?"
         );
         if (setuju) {
-            daftarProduk.remove(idx);
+            model.hapusProduk(idxAsli);
             segarkanTampilan();
             DialogHelper.tampilkanInfo("Terhapus", "Produk '" + p.getNama() + "' berhasil dihapus.");
         }
@@ -231,6 +227,28 @@ public class DashboardController {
 
     @FXML
     private void handleTambahMember() {
+        if (!validasiFormMember()) {
+            return;
+        }
+        String id = tfIdMember.getText().trim().toUpperCase();
+        String nama = tfNamaMember.getText().trim();
+        String hp = tfNoHp.getText().trim();
+
+        try {
+            model.tambahMember(new Member(id, nama, hp));
+            tfIdMember.clear();
+            tfNamaMember.clear();
+            tfNoHp.clear();
+            segarkanTampilan();
+            DialogHelper.tampilkanInfo("Registrasi Berhasil", "Member " + nama + " (" + id + ") berhasil didaftarkan.");
+        } catch (IllegalArgumentException e) {
+            lblErrIdMember.setText(e.getMessage());
+            tfIdMember.setStyle(STYLE_ERROR_BORDER);
+            DialogHelper.tampilkanPeringatan("Registrasi Ditolak", e.getMessage());
+        }
+    }
+
+    private boolean validasiFormMember() {
         lblErrIdMember.setText("");
         lblErrNamaMember.setText("");
         lblErrHp.setText("");
@@ -243,36 +261,22 @@ public class DashboardController {
         String hp = tfNoHp.getText().trim();
         boolean valid = true;
 
-        if (!id.matches("^MBR-\\d{2,3}$")) {
+        if (!id.matches(POLA_ID_MEMBER)) {
             lblErrIdMember.setText("Format ID harus MBR-XX (contoh: MBR-04).");
-            tfIdMember.setStyle("-fx-border-color: red;");
-            valid = false;
-        } else if (daftarMember.containsKey(id)) {
-            lblErrIdMember.setText("ID Member " + id + " sudah terdaftar!");
-            tfIdMember.setStyle("-fx-border-color: red;");
+            tfIdMember.setStyle(STYLE_ERROR_BORDER);
             valid = false;
         }
-
         if (nama.isEmpty()) {
             lblErrNamaMember.setText("Nama lengkap wajib diisi.");
-            tfNamaMember.setStyle("-fx-border-color: red;");
+            tfNamaMember.setStyle(STYLE_ERROR_BORDER);
             valid = false;
         }
-
-        if (!hp.matches("^08\\d{8,11}$")) {
+        if (!hp.matches(POLA_NO_HP)) {
             lblErrHp.setText("Nomor HP harus diawali 08 dan terdiri dari 10-13 digit angka.");
-            tfNoHp.setStyle("-fx-border-color: red;");
+            tfNoHp.setStyle(STYLE_ERROR_BORDER);
             valid = false;
         }
-
-        if (!valid) return;
-
-        daftarMember.put(id, new Member(id, nama, hp));
-        tfIdMember.clear();
-        tfNamaMember.clear();
-        tfNoHp.clear();
-        segarkanTampilan();
-        DialogHelper.tampilkanInfo("Registrasi Berhasil", "Member " + nama + " (" + id + ") berhasil didaftarkan.");
+        return valid;
     }
 
     @FXML
@@ -284,7 +288,7 @@ public class DashboardController {
         }
 
         String idMbr = terpilih.split(" - ")[0].trim();
-        Member member = daftarMember.get(idMbr);
+        Member member = model.getMember(idMbr);
 
         Optional<String> namaBaru = DialogHelper.tampilkanInputTeks(
                 "Ubah Nama Member",
@@ -294,12 +298,12 @@ public class DashboardController {
         );
 
         namaBaru.ifPresent(nama -> {
-            if (nama.trim().isEmpty()) {
-                DialogHelper.tampilkanError("Validasi Gagal", "Nama member tidak boleh kosong!");
-            } else {
-                member.setNama(nama.trim());
+            try {
+                model.ubahNamaMember(idMbr, nama);
                 segarkanTampilan();
                 DialogHelper.tampilkanInfo("Berhasil", "Nama member " + idMbr + " berhasil diubah menjadi " + nama.trim());
+            } catch (IllegalArgumentException e) {
+                DialogHelper.tampilkanError("Validasi Gagal", e.getMessage());
             }
         });
     }
@@ -315,25 +319,21 @@ public class DashboardController {
             }
 
             int lamaHari = Integer.parseInt(tfLamaHari.getText().trim());
-
             String idMbr = pilihanMember.split(" - ")[0].trim();
-            Member penyewa = daftarMember.get(idMbr);
-            Produk produk = cariProdukByNama(pilihanProduk);
 
             Optional<String> metodeBayar = DialogHelper.tampilkanPilihan(
                     "Metode Pembayaran",
                     "Konfirmasi Pembayaran Sewa",
                     "Pilih metode pembayaran transaksi:",
-                    Arrays.asList("QRIS", "Transfer Bank (BRI/BNI)", "Tunai di Toko")
+                    METODE_BAYAR
             );
 
             if (metodeBayar.isPresent()) {
-                TransaksiSewa trx = new TransaksiSewa(penyewa, produk, lamaHari);
-                muatLogKeTextArea();
+                model.prosesSewa(idMbr, pilihanProduk, lamaHari);
+                taLogTransaksi.setText(model.bacaLogTransaksiTeks());
                 tfLamaHari.clear();
                 DialogHelper.tampilkanInfo("Transaksi Berhasil",
-                        "Penyewaan berhasil dicatat ke " + FILE_LOG
-                        + "\nMetode Bayar: " + metodeBayar.get());
+                        "Penyewaan berhasil dicatat ke log_transaksi.txt\nMetode Bayar: " + metodeBayar.get());
             }
         } catch (NumberFormatException e) {
             DialogHelper.tampilkanError("Format Salah", "Durasi sewa harus berupa angka bulat.");
@@ -344,81 +344,63 @@ public class DashboardController {
 
     @FXML
     public void handleSimpanBiner() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_DATA))) {
-            oos.writeObject(daftarProduk);
-            oos.writeObject(daftarMember);
-            DialogHelper.tampilkanInfo("Serialisasi Berhasil", "Seluruh data berhasil disimpan ke " + FILE_DATA);
+        try {
+            model.simpanDataKeFile();
+            lblStatusBar.setText("Seluruh data berhasil diserialisasi ke data_electrostore.dat.");
+            DialogHelper.tampilkanInfo("Serialisasi Berhasil", "Seluruh data berhasil disimpan ke data_electrostore.dat");
         } catch (IOException e) {
             DialogHelper.tampilkanError("Gagal Menyimpan", "Error File I/O: " + e.getMessage());
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private void muatDataSistem() {
-        File file = new File(FILE_DATA);
-        if (file.exists()) {
-            try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-                daftarProduk = (ArrayList<Produk>) ois.readObject();
-                daftarMember = (HashMap<String, Member>) ois.readObject();
-                return;
-            } catch (Exception e) {
+    @FXML
+    private void handleLogout() {
+        boolean setuju = DialogHelper.tampilkanKonfirmasi(
+                "Konfirmasi Logout",
+                "Keluar dari Dashboard",
+                "Data akan disimpan otomatis sebelum kembali ke halaman Login. Lanjutkan?"
+        );
+        if (setuju && onLogoutCallback != null) {
+            try {
+                model.simpanDataKeFile();
+            } catch (IOException e) {
+                DialogHelper.tampilkanError("Peringatan Simpan Data", e.getMessage());
             }
+            onLogoutCallback.run();
         }
-        try {
-            daftarProduk.add(new Laptop("ThinkPad L14", "Lenovo", 12500000, 16));
-            daftarProduk.add(new Smartphone("Galaxy S23", "Samsung", 13000000, 3900));
-            daftarProduk.add(new Tablet("iPad Air 5", "Apple", 10500000, 10.9));
-            daftarProduk.add(new Smartwatch("Galaxy Watch 5", "Samsung", 3800000, true));
-
-            daftarMember.put("MBR-01", new Member("MBR-01", "Vidia Zahra Atikah", "081234567890"));
-            daftarMember.put("MBR-02", new Member("MBR-02", "Akbar Rido Novanda", "085712345678"));
-            daftarMember.put("MBR-03", new Member("MBR-03", "Syahriandy Sai Yahya", "089612345678"));
-        } catch (Exception e) {
-            System.out.println("Gagal inisialisasi data awal: " + e.getMessage());
-        }
-    }
-
-    private Produk cariProdukByNama(String nama) throws ProdukTidakDitemukanException {
-        for (Produk p : daftarProduk) {
-            if (p.getNama().equalsIgnoreCase(nama)) {
-                return p;
-            }
-        }
-        throw new ProdukTidakDitemukanException("Perangkat '" + nama + "' tidak ditemukan!");
     }
 
     private void segarkanTampilan() {
-        lvProduk.getItems().clear();
+        muatListProduk(tfCariProduk.getText());
+
         cbProdukSewa.getItems().clear();
-        for (Produk p : daftarProduk) {
-            lvProduk.getItems().add(p.getInfoTeks());
+        for (Produk p : model.getDaftarProduk()) {
             cbProdukSewa.getItems().add(p.getNama());
         }
 
         lvMember.getItems().clear();
         cbPenyewa.getItems().clear();
-        for (Member m : daftarMember.values()) {
+        for (Member m : model.getDaftarMember()) {
             String item = m.getIdMember() + " - " + m.getNama() + " (" + m.getNoHp() + ")";
             lvMember.getItems().add(item);
             cbPenyewa.getItems().add(item);
         }
+
+        taLogTransaksi.setText(model.bacaLogTransaksiTeks());
+        lblStatistik.setText("Produk: " + model.getJumlahProduk() + " | Member: " + model.getJumlahMember());
     }
 
-    private void muatLogKeTextArea() {
-        File file = new File(FILE_LOG);
-        if (!file.exists()) {
-            taLogTransaksi.setText("Belum ada riwayat transaksi di " + FILE_LOG);
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-            String baris;
-            while ((baris = br.readLine()) != null) {
-                sb.append(baris).append("\n");
+    private void muatListProduk(String filter) {
+        lvProduk.getItems().clear();
+        indeksTampil.clear();
+        String kunci = (filter == null) ? "" : filter.trim().toLowerCase();
+        List<Produk> semua = model.getDaftarProduk();
+        for (int i = 0; i < semua.size(); i++) {
+            Produk p = semua.get(i);
+            if (kunci.isEmpty() || p.getNama().toLowerCase().contains(kunci) || p.getMerk().toLowerCase().contains(kunci)) {
+                lvProduk.getItems().add(p.getInfoTeks());
+                indeksTampil.add(i);
             }
-            taLogTransaksi.setText(sb.toString());
-        } catch (IOException e) {
-            taLogTransaksi.setText("Gagal membaca file log: " + e.getMessage());
         }
     }
 
